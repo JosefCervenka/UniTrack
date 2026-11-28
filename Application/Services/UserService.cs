@@ -34,8 +34,9 @@ public class UserService
     public async Task<string> Login(LoginUser loginUser)
     {
         loginUser.Email = loginUser.Email?.Trim().ToLower() ?? string.Empty;
-        
+
         await _loginValidator.ValidateAndThrowAsync(loginUser);
+
         
         return  _jwtService.GenerateToken(loginUser.Email, "USER");
     }
@@ -58,7 +59,7 @@ public class UserService
         var claims = _httpContextAccessor?.HttpContext?.User;
 
         var email = claims?.FindFirst(ClaimTypes.Email).Value ?? string.Empty;
-        
+
         return _context!.User!.Select(x => new ReadUser
         {
             UserName = x!.UserName,
@@ -70,7 +71,7 @@ public class UserService
         })!.FirstOrDefault(x => x.Email == email);
     }
 
-    public async Task CreateUser(CreateUser createUser)
+    public async Task<string> CreateUser(CreateUser createUser)
     {
         await _userCreateValidator.ValidateAndThrowAsync(createUser);
         var hash = _hashService.HashPassword(createUser.Password);
@@ -86,5 +87,7 @@ public class UserService
 
         await _context.User.AddAsync(user);
         await _context.SaveChangesAsync();
+
+        return _jwtService.GenerateToken(user.Email, "USER");
     }
 }

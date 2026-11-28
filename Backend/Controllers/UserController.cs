@@ -56,7 +56,12 @@ public class UserController : ControllerBase
     {
         try
         {
-            await _userService.CreateUser(user);
+            var token = await _userService.CreateUser(user);
+            HttpContext.Response.Cookies.Append("jwt", token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true
+            });
             return Created();
         }
         catch (ValidationException e)

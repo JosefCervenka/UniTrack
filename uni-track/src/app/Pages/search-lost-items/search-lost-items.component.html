@@ -1,7 +1,6 @@
 <main class="search-page">
   <header class="page-header">
-    <h1>Find a lost item</h1>
-    <p>Describe what you are looking for and we’ll find the closest matches.</p>
+    <h1>Find lost items or found</h1>
   </header>
 
   <form class="search-form" (ngSubmit)="onSearch()">
@@ -11,17 +10,19 @@
         matInput
         name="search"
         [(ngModel)]="search"
-        placeholder="For example, blue water bottle near the library"
-        required
       />
     </mat-form-field>
-    <button mat-flat-button type="submit" [disabled]="loading() || !search.trim()">
+    <button
+      mat-flat-button
+      type="submit"
+      [disabled]="loading()"
+    >
       Search
     </button>
   </form>
 
   @if (loading() && items().length === 0) {
-    <p class="status" role="status">Searching lost items…</p>
+    <p class="status" role="status">{{ activeSearch ? 'Searching lost items…' : 'Loading latest lost items…' }}</p>
   }
 
   @if (errors().length > 0) {
@@ -33,7 +34,7 @@
   }
 
   @if (hasSearched() && !loading() && errors().length === 0 && items().length === 0) {
-    <p class="status">No matching lost items found. Try a different description.</p>
+    <p class="status">{{ activeSearch ? 'No matching lost items found. Try a different description.' : 'No lost items found.' }}</p>
   }
 
   @if (items().length > 0) {

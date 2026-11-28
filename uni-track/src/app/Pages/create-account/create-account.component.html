@@ -1,4 +1,4 @@
-﻿﻿<mat-card>
+﻿<mat-card>
   <mat-card-header>
     <mat-card-title>Create your account</mat-card-title>
   </mat-card-header>
@@ -63,10 +63,6 @@
 
       @if (generalError(); as msg) {
         <p class="error-msg form-message">{{ msg }}</p>
-      }
-
-      @if (success()) {
-        <p class="success-msg form-message">Account created. You can now log in.</p>
       }
 
       <button mat-flat-button type="submit">Create account</button>

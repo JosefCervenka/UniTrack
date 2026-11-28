@@ -1,5 +1,6 @@
 import {Component, computed, inject, signal} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import {Router} from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,7 +18,8 @@ import {ApiValidationError} from "../../Models/error-model";
   styleUrl: './login.component.scss'
 })
 export class LoginComponent {
-  private userService = inject(UserServiceService);
+  private readonly userService = inject(UserServiceService);
+  private readonly router = inject(Router);
 
   model: LoginUser = {
     email: '',
@@ -37,9 +39,12 @@ export class LoginComponent {
 
     const result = await this.userService.login(this.model);
 
-    if (result) {
+    if (result !== undefined) {
       this.errors.set(result);
+      return;
     }
+
+    await this.router.navigate(['/']);
   }
 
   fieldError(fieldName: string): string | undefined {

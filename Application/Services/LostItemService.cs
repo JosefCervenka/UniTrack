@@ -112,16 +112,30 @@ public class LostItemService
     }
 
 
-    public async Task<ReadLostItem[]> GetAllAsync(string search, int take, int skip, int statusId = (int)StatusEnum.Lost)
+    public async Task<ReadLostItem[]> GetAllAsync(
+        string? search,
+        int take,
+        int skip,
+        int statusId = (int)StatusEnum.Lost)
     {
-        var searchVector = await _embeddingService.EmbedToPgVectorAsync(search);
-
-        var lostItems = await _context.LostItem
+        IQueryable<LostItem> query = _context.LostItem
             .Include(x => x.Owner)
             .Include(x => x.Status)
-            .OrderBy(x => x.Embedding!.CosineDistance(searchVector))
-            .Where(x => x.StatusId == statusId)
-            .Skip(skip).Take(take)
+            .Where(x => x.StatusId == statusId);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchVector = await _embeddingService.EmbedToPgVectorAsync(search);
+            query = query.OrderBy(x => x.Embedding!.CosineDistance(searchVector));
+        }
+        else
+        {
+            query = query.OrderByDescending(x => x.CreatedAt);
+        }
+
+        var lostItems = await query
+            .Skip(skip)
+            .Take(take)
             .ToArrayAsync();
 
         return lostItems.Select(MapToReadLostItem).ToArray();

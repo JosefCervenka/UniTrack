@@ -8,7 +8,11 @@ import {UpdateLostItem} from '../Models/update-lost-item';
   providedIn: 'root'
 })
 export class LostItemServiceService {
-  async getAll(skip: number, take: number, search: string): Promise<ReadLostItem[] | ApiValidationError[]> {
+  async getAll(
+    skip: number,
+    take: number,
+    search: string
+  ): Promise<ReadLostItem[] | ApiValidationError[]> {
     const query = new URLSearchParams({
       skip: skip.toString(),
       take: take.toString(),

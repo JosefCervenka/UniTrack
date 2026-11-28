@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Router } from '@angular/router';
 import { CreateUser } from '../../Models/create-user';
 import { ApiValidationError } from '../../Models/error-model';
 import { UserServiceService } from '../../Services/user-service.service';
@@ -20,7 +21,8 @@ const FIELDS: (keyof CreateUser)[] = [
   styleUrl: './create-account.component.scss'
 })
 export class CreateAccountComponent {
-  private userService = inject(UserServiceService);
+  private readonly userService = inject(UserServiceService);
+  private readonly router = inject(Router);
 
   model: CreateUser = {
     userName: '',
@@ -33,8 +35,6 @@ export class CreateAccountComponent {
   };
 
   errors = signal<ApiValidationError[]>([]);
-  success = signal(false);
-
   generalError = computed(() =>
     this.errors().find(
       e => !FIELDS.some(field => field.toLowerCase() === e.field.toLowerCase())
@@ -43,16 +43,15 @@ export class CreateAccountComponent {
 
   async onSubmit(): Promise<void> {
     this.errors.set([]);
-    this.success.set(false);
 
     const result = await this.userService.createUser(this.model);
 
-    if (result) {
+    if (result !== undefined) {
       this.errors.set(result);
       return;
     }
 
-    this.success.set(true);
+    await this.router.navigate(['/']);
   }
 
   fieldError(fieldName: string): string | undefined {

@@ -28,6 +28,8 @@ export class UserServiceService {
     if (!response.ok) {
       return await this.extractErrors(response);
     }
+
+    await this.loadCurrentUser();
   }
 
   async login(user: LoginUser): Promise<ApiValidationError[] | void> {

@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core';
+import {Component, inject, OnInit, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 12;
   templateUrl: './search-lost-items.component.html',
   styleUrl: './search-lost-items.component.scss'
 })
-export class SearchLostItemsComponent {
+export class SearchLostItemsComponent implements OnInit {
   private readonly lostItemService = inject(LostItemServiceService);
 
   search = '';
@@ -29,11 +29,15 @@ export class SearchLostItemsComponent {
   readonly hasMore = signal(false);
   readonly unavailablePictures = signal<ReadonlySet<string>>(new Set());
   private offset = 0;
-  private activeSearch = '';
+  activeSearch = '';
+
+  ngOnInit(): void {
+    void this.onSearch();
+  }
 
   async onSearch(): Promise<void> {
     const query = this.search.trim();
-    if (!query || this.loading()) {
+    if (this.loading()) {
       return;
     }
 

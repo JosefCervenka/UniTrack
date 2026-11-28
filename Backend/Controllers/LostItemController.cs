@@ -52,7 +52,10 @@ public class LostItemController : ControllerBase
     }
 
     [HttpGet("/api/lost-items")]
-    public async Task<IActionResult> GetAsync([FromQuery] int skip, [FromQuery] int take, [FromQuery] string search)
+    public async Task<IActionResult> GetAsync(
+        [FromQuery] int skip,
+        [FromQuery] int take,
+        [FromQuery] string? search)
     {
         try
         {
