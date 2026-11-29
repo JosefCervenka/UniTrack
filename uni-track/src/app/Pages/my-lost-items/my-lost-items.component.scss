@@ -1,0 +1,99 @@
+.my-items-page {
+  width: min(100% - 2rem, 960px);
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.page-header h1 {
+  margin: 0 0 0.5rem;
+}
+
+.page-header p,
+.status,
+.created-at {
+  color: #5f6368;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.item-card {
+  width: 100%;
+  padding: 0.5rem;
+}
+
+.item-picture {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  margin-bottom: 0.75rem;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #f5f5f5;
+}
+
+.item-card mat-card-title {
+  overflow-wrap: anywhere;
+}
+
+.item-card mat-card-content {
+  padding-top: 1rem;
+}
+
+.item-status,
+.created-at {
+  margin-bottom: 0;
+  font-size: 0.9rem;
+}
+
+.status,
+.error-message,
+.empty-state {
+  text-align: center;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.empty-state a {
+  margin-top: 0.5rem;
+}
+
+.delete-confirmation {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #d97706;
+  border-radius: 8px;
+  background: #fff8e6;
+}
+
+.delete-confirmation p {
+  margin: 0 0 0.75rem;
+}
+
+.delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.delete-button {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}

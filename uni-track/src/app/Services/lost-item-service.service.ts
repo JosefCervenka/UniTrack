@@ -29,6 +29,22 @@ export class LostItemServiceService {
     return await response.json() as ReadLostItem[];
   }
 
+  async getMine(skip: number, take: number): Promise<ReadLostItem[] | ApiValidationError[]> {
+    const query = new URLSearchParams({
+      skip: skip.toString(),
+      take: take.toString()
+    });
+    const response = await fetch(`/api/lost-items/mine?${query}`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      return await this.extractErrors(response);
+    }
+
+    return await response.json() as ReadLostItem[];
+  }
+
   async delete(id: string): Promise<ApiValidationError[] | void> {
     const response = await fetch(`/api/lost-items/${encodeURIComponent(id)}`, {
       method: 'DELETE',

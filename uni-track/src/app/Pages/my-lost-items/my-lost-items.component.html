@@ -1,0 +1,94 @@
+<main class="my-items-page">
+  <header class="page-header">
+    <h1>My reported items</h1>
+    <p>All the lost and found items you have reported.</p>
+  </header>
+
+  @if (loading() && items().length === 0) {
+    <p class="status" role="status">Loading your items…</p>
+  }
+
+  @if (errors().length > 0) {
+    <section class="error-message" role="alert">
+      @for (error of errors(); track $index) {
+        <p>{{ error.message }}</p>
+      }
+    </section>
+  }
+
+  @if (hasLoaded() && !loading() && errors().length === 0 && items().length === 0) {
+    <section class="empty-state">
+      <p>You haven't reported any items yet.</p>
+      <a mat-flat-button routerLink="/create-lost-item">Report an item</a>
+    </section>
+  }
+
+  @if (items().length > 0) {
+    <section class="results" aria-label="Items you reported">
+      @for (item of items(); track item.id) {
+        <mat-card class="item-card">
+          @if (!unavailablePictures().has(item.id)) {
+            <img
+              class="item-picture"
+              [src]="'/api/lost-items/' + item.id + '/picture'"
+              [alt]="'Photo of ' + item.name"
+              loading="lazy"
+              (error)="hidePicture(item.id)"
+            />
+          }
+          <mat-card-header>
+            <mat-card-title>{{ item.name }}</mat-card-title>
+            <mat-card-subtitle>{{ item.lostLocation || 'Location not provided' }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p>{{ item.description }}</p>
+            <p class="item-status">Status: {{ item.status }}</p>
+            <p class="created-at">Reported {{ item.createdAt | date:'medium' }}</p>
+            @if (pendingDeleteId() === item.id) {
+              <section class="delete-confirmation" role="alert">
+                <p>Are you sure you want to permanently delete “{{ item.name }}”? This action cannot be undone.</p>
+                <div class="delete-actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="cancelDelete()"
+                    [disabled]="deletingItemId() === item.id"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    mat-flat-button
+                    class="delete-button"
+                    type="button"
+                    (click)="deleteItem(item.id)"
+                    [disabled]="deletingItemId() === item.id"
+                  >
+                    {{ deletingItemId() === item.id ? 'Deleting…' : 'Delete permanently' }}
+                  </button>
+                </div>
+              </section>
+            } @else {
+              <button
+                mat-stroked-button
+                class="delete-button"
+                type="button"
+                (click)="confirmDelete(item.id)"
+                [disabled]="deletingItemId() !== null"
+              >
+                Delete
+              </button>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </section>
+  }
+
+  @if (hasMore()) {
+    <div class="load-more">
+      <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loading()">
+        {{ loading() ? 'Loading…' : 'Load more' }}
+      </button>
+    </div>
+  }
+</main>

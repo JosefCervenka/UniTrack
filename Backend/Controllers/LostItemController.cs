@@ -2,6 +2,7 @@
 using Application.Services;
 using Backend.Adapters;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -65,6 +66,24 @@ public class LostItemController : ControllerBase
         catch (ValidationException e)
         {
             return ErrorAdapter.ToActionResult(e);
+        }
+        catch
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError, "An unexpected error occurred");
+        }
+    }
+
+    [Authorize]
+    [HttpGet("/api/lost-items/mine")]
+    public async Task<IActionResult> GetMineAsync([FromQuery] int skip, [FromQuery] int take)
+    {
+        try
+        {
+            return Ok(await _lostItemService.GetMineAsync(take, skip));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized("User is not authorized.");
         }
         catch
         {

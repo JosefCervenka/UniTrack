@@ -74,7 +74,7 @@ public class LostItemService
             Id = id
         });
 
-        var image = await  _context.LostItem
+        var image = await _context.LostItem
             .Select(x => new { x.Id, x.Image })
             .FirstOrDefaultAsync(x => x.Id == id);
 
@@ -123,6 +123,12 @@ public class LostItemService
             .Include(x => x.Status)
             .Where(x => x.StatusId == statusId);
 
+        var currentUserEmail = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
+        if (!string.IsNullOrWhiteSpace(currentUserEmail))
+        {
+            query = query.Where(x => x.Owner.Email != currentUserEmail);
+        }
+
         if (!string.IsNullOrWhiteSpace(search))
         {
             var searchVector = await _embeddingService.EmbedToPgVectorAsync(search);
@@ -134,6 +140,26 @@ public class LostItemService
         }
 
         var lostItems = await query
+            .Skip(skip)
+            .Take(take)
+            .ToArrayAsync();
+
+        return lostItems.Select(MapToReadLostItem).ToArray();
+    }
+
+    public async Task<ReadLostItem[]> GetMineAsync(int take, int skip)
+    {
+        var email = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new UnauthorizedAccessException("User is not authorized.");
+        }
+
+        var lostItems = await _context.LostItem
+            .Include(x => x.Owner)
+            .Include(x => x.Status)
+            .Where(x => x.Owner.Email == email)
+            .OrderByDescending(x => x.CreatedAt)
             .Skip(skip)
             .Take(take)
             .ToArrayAsync();
