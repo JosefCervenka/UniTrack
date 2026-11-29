@@ -167,6 +167,22 @@ public class LostItemService
         return lostItems.Select(MapToReadLostItem).ToArray();
     }
 
+    public async Task<ReadLostItem?> GetMineAsync(Guid id)
+    {
+        var email = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new UnauthorizedAccessException("User is not authorized.");
+        }
+
+        var lostItem = await _context.LostItem
+            .Include(x => x.Owner)
+            .Include(x => x.Status)
+            .FirstOrDefaultAsync(x => x.Id == id && x.Owner.Email == email);
+
+        return lostItem is null ? null : MapToReadLostItem(lostItem);
+    }
+
     public async Task UpdateAsync(UpdateLostItem updateLostItem)
     {
         await _updateLostItemValidator.ValidateAndThrowAsync(updateLostItem);
@@ -190,6 +206,10 @@ public class LostItemService
         item.LostLocation = updateLostItem.LostLocation;
         item.Desctiption = updateLostItem.Description;
         item.StatusId = updateLostItem.StatusId;
+        if (updateLostItem.Image is not null)
+        {
+            item.Image = updateLostItem.Image;
+        }
         item.Embedding = await Embedding(item);
 
         await _context.SaveChangesAsync();

@@ -44,40 +44,43 @@
             <p>{{ item.description }}</p>
             <p class="item-status">Status: {{ item.status }}</p>
             <p class="created-at">Reported {{ item.createdAt | date:'medium' }}</p>
-            @if (pendingDeleteId() === item.id) {
-              <section class="delete-confirmation" role="alert">
-                <p>Are you sure you want to permanently delete “{{ item.name }}”? This action cannot be undone.</p>
-                <div class="delete-actions">
-                  <button
-                    mat-stroked-button
-                    type="button"
-                    (click)="cancelDelete()"
-                    [disabled]="deletingItemId() === item.id"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    mat-flat-button
-                    class="delete-button"
-                    type="button"
-                    (click)="deleteItem(item.id)"
-                    [disabled]="deletingItemId() === item.id"
-                  >
-                    {{ deletingItemId() === item.id ? 'Deleting…' : 'Delete permanently' }}
-                  </button>
-                </div>
-              </section>
-            } @else {
-              <button
-                mat-stroked-button
-                class="delete-button"
-                type="button"
-                (click)="confirmDelete(item.id)"
-                [disabled]="deletingItemId() !== null"
-              >
-                Delete
-              </button>
-            }
+            <div class="item-actions">
+              <a mat-stroked-button class="edit-button" [routerLink]="['/edit-lost-item', item.id]">Edit</a>
+              @if (pendingDeleteId() === item.id) {
+                <section class="delete-confirmation" role="alert">
+                  <p>Are you sure you want to permanently delete “{{ item.name }}”? This action cannot be undone.</p>
+                  <div class="delete-actions">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="cancelDelete()"
+                      [disabled]="deletingItemId() === item.id"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      mat-flat-button
+                      class="delete-button"
+                      type="button"
+                      (click)="deleteItem(item.id)"
+                      [disabled]="deletingItemId() === item.id"
+                    >
+                      {{ deletingItemId() === item.id ? 'Deleting…' : 'Delete permanently' }}
+                    </button>
+                  </div>
+                </section>
+              } @else {
+                <button
+                  mat-stroked-button
+                  class="delete-button"
+                  type="button"
+                  (click)="confirmDelete(item.id)"
+                  [disabled]="deletingItemId() !== null"
+                >
+                  Delete
+                </button>
+              }
+            </div>
           </mat-card-content>
         </mat-card>
       }

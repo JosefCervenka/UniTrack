@@ -45,6 +45,18 @@ export class LostItemServiceService {
     return await response.json() as ReadLostItem[];
   }
 
+  async getMineById(id: string): Promise<ReadLostItem | ApiValidationError[]> {
+    const response = await fetch(`/api/lost-items/mine/${encodeURIComponent(id)}`, {
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      return await this.extractErrors(response);
+    }
+
+    return await response.json() as ReadLostItem;
+  }
+
   async delete(id: string): Promise<ApiValidationError[] | void> {
     const response = await fetch(`/api/lost-items/${encodeURIComponent(id)}`, {
       method: 'DELETE',

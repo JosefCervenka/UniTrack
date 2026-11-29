@@ -50,6 +50,21 @@
   padding-top: 1rem;
 }
 
+.item-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.item-actions > a,
+.item-actions > button {
+  min-width: 100px;
+  min-height: 40px;
+  font-weight: 600;
+}
+
 .item-status,
 .created-at {
   margin-bottom: 0;
@@ -71,15 +86,16 @@
 }
 
 .delete-confirmation {
-  margin-top: 1rem;
+  flex: 1 1 100%;
   padding: 1rem;
-  border: 1px solid #d97706;
+  border: 1px solid #e0a12f;
   border-radius: 8px;
-  background: #fff8e6;
+  background: #fff9eb;
 }
 
 .delete-confirmation p {
   margin: 0 0 0.75rem;
+  color: #5f4300;
 }
 
 .delete-actions {
@@ -89,11 +105,41 @@
 }
 
 .delete-button {
-  color: var(--mat-sys-error, #b3261e);
+  --mdc-outlined-button-label-text-color: #b3261e;
+  --mdc-outlined-button-outline-color: #b3261e;
+  --mdc-filled-button-container-color: #b3261e;
+  --mdc-filled-button-label-text-color: #ffffff;
+  color: #b3261e;
+}
+
+.edit-button {
+  --mdc-outlined-button-label-text-color: #334e9a;
+  --mdc-outlined-button-outline-color: #667bb8;
+  color: #334e9a;
+}
+
+.delete-actions button {
+  min-height: 40px;
+  font-weight: 600;
 }
 
 .load-more {
   display: flex;
   justify-content: center;
   margin-top: 1.5rem;
+}
+
+@media (max-width: 480px) {
+  .item-actions {
+    gap: 0.5rem;
+  }
+
+  .item-actions > a,
+  .item-actions > button {
+    flex: 1 1 auto;
+  }
+
+  .delete-actions button {
+    flex: 1 1 auto;
+  }
 }

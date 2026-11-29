@@ -91,6 +91,25 @@ public class LostItemController : ControllerBase
         }
     }
 
+    [Authorize]
+    [HttpGet("/api/lost-items/mine/{id:guid}")]
+    public async Task<IActionResult> GetMineByIdAsync([FromRoute] Guid id)
+    {
+        try
+        {
+            var item = await _lostItemService.GetMineAsync(id);
+            return item is null ? NotFound() : Ok(item);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized("User is not authorized.");
+        }
+        catch
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError, "An unexpected error occurred");
+        }
+    }
+
     [HttpDelete("/api/lost-items/{id:guid}")]
     public async Task<IActionResult> DeleteAsync([FromRoute] Guid id)
     {
@@ -109,6 +128,7 @@ public class LostItemController : ControllerBase
         }
     }
 
+    [Authorize]
     [HttpPut("/api/lost-items")]
     public async Task<IActionResult> UpdateAsync([FromBody] UpdateLostItem updateLostItem)
     {
