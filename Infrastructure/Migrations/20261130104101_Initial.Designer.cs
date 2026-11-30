@@ -6,13 +6,14 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
 
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261125063928_Initial")]
+    [Migration("20261130104101_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -23,44 +24,8 @@ namespace Infrastructure.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-
-            modelBuilder.Entity("Domain.FoundItem", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Desctiption")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<Guid>("FinderId")
-                        .HasColumnType("uuid");
-
-                    b.Property<byte[]>("Image")
-                        .IsRequired()
-                        .HasColumnType("bytea");
-
-                    b.Property<string>("LostLocation")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int>("StatusId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FinderId");
-
-                    b.HasIndex("StatusId");
-
-                    b.ToTable("FoundItem");
-                });
 
             modelBuilder.Entity("Domain.LostItem", b =>
                 {
@@ -68,23 +33,30 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClaimerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Desctiption")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Vector>("Embedding")
+                        .HasColumnType("vector(384)");
+
                     b.Property<byte[]>("Image")
-                        .IsRequired()
                         .HasColumnType("bytea");
 
                     b.Property<string>("LostLocation")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("OwnerId")
+                    b.Property<Guid>("ReporterId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("StatusId")
@@ -92,7 +64,14 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("ClaimerId");
+
+                    b.HasIndex("Embedding");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
+
+                    b.HasIndex("ReporterId");
 
                     b.HasIndex("StatusId");
 
@@ -114,6 +93,28 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Status");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DisplayName = "Lost"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            DisplayName = "Found"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            DisplayName = "Returned"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            DisplayName = "Expired"
+                        });
                 });
 
             modelBuilder.Entity("Domain.User", b =>
@@ -151,30 +152,15 @@ namespace Infrastructure.Migrations
                     b.ToTable("User");
                 });
 
-            modelBuilder.Entity("Domain.FoundItem", b =>
-                {
-                    b.HasOne("Domain.User", "Finder")
-                        .WithMany()
-                        .HasForeignKey("FinderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Status", "Status")
-                        .WithMany()
-                        .HasForeignKey("StatusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Finder");
-
-                    b.Navigation("Status");
-                });
-
             modelBuilder.Entity("Domain.LostItem", b =>
                 {
-                    b.HasOne("Domain.User", "Owner")
+                    b.HasOne("Domain.User", "Claimer")
                         .WithMany()
-                        .HasForeignKey("OwnerId")
+                        .HasForeignKey("ClaimerId");
+
+                    b.HasOne("Domain.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -184,7 +170,9 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Owner");
+                    b.Navigation("Claimer");
+
+                    b.Navigation("Reporter");
 
                     b.Navigation("Status");
                 });

@@ -87,6 +87,6 @@ public class UpdateLostItemValidator : AbstractValidator<UpdateLostItem>
         }
 
         return await _context.LostItem
-            .AnyAsync(item => item.Id == id && item.Owner.Email == email, cancellationToken);
+            .AnyAsync(item => item.Id == id && item.Reporter.Email == email, cancellationToken);
     }
 }

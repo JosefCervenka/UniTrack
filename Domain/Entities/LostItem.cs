@@ -4,9 +4,13 @@ namespace Domain;
 
 public class LostItem : BaseEntity
 {
-    public Guid OwnerId { get; set; }
+    public Guid ReporterId { get; set; }
     
-    public User Owner { get; set; }
+    public User Reporter { get; set; }
+    
+    public Guid? ClaimerId { get; set; }
+    
+    public User? Claimer { get; set; }
 
     public string Name { get; set; }
 

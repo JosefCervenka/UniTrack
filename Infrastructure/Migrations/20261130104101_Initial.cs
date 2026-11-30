@@ -1,8 +1,11 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
+
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
 namespace Infrastructure.Migrations
 {
@@ -12,6 +15,9 @@ namespace Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:PostgresExtension:vector", ",,");
+
             migrationBuilder.CreateTable(
                 name: "Status",
                 columns: table => new
@@ -43,45 +49,19 @@ namespace Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "FoundItem",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    FinderId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
-                    Desctiption = table.Column<string>(type: "text", nullable: false),
-                    LostLocation = table.Column<string>(type: "text", nullable: false),
-                    StatusId = table.Column<int>(type: "integer", nullable: false),
-                    Image = table.Column<byte[]>(type: "bytea", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_FoundItem", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_FoundItem_Status_StatusId",
-                        column: x => x.StatusId,
-                        principalTable: "Status",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_FoundItem_User_FinderId",
-                        column: x => x.FinderId,
-                        principalTable: "User",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "LostItem",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    OwnerId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReporterId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ClaimerId = table.Column<Guid>(type: "uuid", nullable: true),
                     Name = table.Column<string>(type: "text", nullable: false),
                     Desctiption = table.Column<string>(type: "text", nullable: false),
-                    LostLocation = table.Column<string>(type: "text", nullable: false),
+                    LostLocation = table.Column<string>(type: "text", nullable: true),
                     StatusId = table.Column<int>(type: "integer", nullable: false),
-                    Image = table.Column<byte[]>(type: "bytea", nullable: false)
+                    Image = table.Column<byte[]>(type: "bytea", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Embedding = table.Column<Vector>(type: "vector(384)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -93,27 +73,45 @@ namespace Infrastructure.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_LostItem_User_OwnerId",
-                        column: x => x.OwnerId,
+                        name: "FK_LostItem_User_ClaimerId",
+                        column: x => x.ClaimerId,
+                        principalTable: "User",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_LostItem_User_ReporterId",
+                        column: x => x.ReporterId,
                         principalTable: "User",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
-            migrationBuilder.CreateIndex(
-                name: "IX_FoundItem_FinderId",
-                table: "FoundItem",
-                column: "FinderId");
+            migrationBuilder.InsertData(
+                table: "Status",
+                columns: new[] { "Id", "DisplayName" },
+                values: new object[,]
+                {
+                    { 1, "Lost" },
+                    { 2, "Found" },
+                    { 3, "Returned" },
+                    { 4, "Expired" }
+                });
 
             migrationBuilder.CreateIndex(
-                name: "IX_FoundItem_StatusId",
-                table: "FoundItem",
-                column: "StatusId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_LostItem_OwnerId",
+                name: "IX_LostItem_ClaimerId",
                 table: "LostItem",
-                column: "OwnerId");
+                column: "ClaimerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LostItem_Embedding",
+                table: "LostItem",
+                column: "Embedding")
+                .Annotation("Npgsql:IndexMethod", "hnsw")
+                .Annotation("Npgsql:IndexOperators", new[] { "vector_cosine_ops" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_LostItem_ReporterId",
+                table: "LostItem",
+                column: "ReporterId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_LostItem_StatusId",
@@ -124,9 +122,6 @@ namespace Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "FoundItem");
-
             migrationBuilder.DropTable(
                 name: "LostItem");
 

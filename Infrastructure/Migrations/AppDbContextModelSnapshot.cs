@@ -30,6 +30,9 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClaimerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -50,7 +53,7 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("OwnerId")
+                    b.Property<Guid>("ReporterId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("StatusId")
@@ -58,12 +61,14 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ClaimerId");
+
                     b.HasIndex("Embedding");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("ReporterId");
 
                     b.HasIndex("StatusId");
 
@@ -146,9 +151,13 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.LostItem", b =>
                 {
-                    b.HasOne("Domain.User", "Owner")
+                    b.HasOne("Domain.User", "Claimer")
                         .WithMany()
-                        .HasForeignKey("OwnerId")
+                        .HasForeignKey("ClaimerId");
+
+                    b.HasOne("Domain.User", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -158,7 +167,9 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Owner");
+                    b.Navigation("Claimer");
+
+                    b.Navigation("Reporter");
 
                     b.Navigation("Status");
                 });

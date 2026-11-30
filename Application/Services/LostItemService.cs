@@ -58,9 +58,9 @@ public class LostItemService
             Name = lostItem.Name,
             Description = lostItem.Desctiption,
             LostLocation = lostItem.LostLocation,
-            GivenName = lostItem.Owner.GivenName,
-            Surname = lostItem.Owner.Surname,
-            OwnerId = lostItem.OwnerId,
+            GivenName = lostItem.Reporter.GivenName,
+            Surname = lostItem.Reporter.Surname,
+            OwnerId = lostItem.ReporterId,
             StatusId = lostItem.StatusId,
             Status = lostItem.Status.DisplayName,
             CreatedAt = lostItem.CreatedAt
@@ -89,7 +89,7 @@ public class LostItemService
         });
 
         var lostItem = await _context.LostItem
-            .Include(x => x.Owner)
+            .Include(x => x.Reporter)
             .Include(x => x.Status)
             .FirstAsync(x => x.Id == id);
 
@@ -119,14 +119,14 @@ public class LostItemService
         int statusId = (int)StatusEnum.Lost)
     {
         IQueryable<LostItem> query = _context.LostItem
-            .Include(x => x.Owner)
+            .Include(x => x.Reporter)
             .Include(x => x.Status)
             .Where(x => x.StatusId == statusId);
 
         var currentUserEmail = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
         if (!string.IsNullOrWhiteSpace(currentUserEmail))
         {
-            query = query.Where(x => x.Owner.Email != currentUserEmail);
+            query = query.Where(x => x.Reporter.Email != currentUserEmail);
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -156,9 +156,9 @@ public class LostItemService
         }
 
         var lostItems = await _context.LostItem
-            .Include(x => x.Owner)
+            .Include(x => x.Reporter)
             .Include(x => x.Status)
-            .Where(x => x.Owner.Email == email)
+            .Where(x => x.Reporter.Email == email)
             .OrderByDescending(x => x.CreatedAt)
             .Skip(skip)
             .Take(take)
@@ -176,9 +176,9 @@ public class LostItemService
         }
 
         var lostItem = await _context.LostItem
-            .Include(x => x.Owner)
+            .Include(x => x.Reporter)
             .Include(x => x.Status)
-            .FirstOrDefaultAsync(x => x.Id == id && x.Owner.Email == email);
+            .FirstOrDefaultAsync(x => x.Id == id && x.Reporter.Email == email);
 
         return lostItem is null ? null : MapToReadLostItem(lostItem);
     }
@@ -199,7 +199,7 @@ public class LostItemService
 
         var item = _context.LostItem.FirstOrDefault(X => X.Id == updateLostItem.Id);
 
-        if (ownerId != item!.OwnerId)
+        if (ownerId != item!.ReporterId)
             throw new Exception("User not found");
 
         item.Name = updateLostItem.Name;
@@ -238,7 +238,7 @@ public class LostItemService
             Desctiption = createLostItem.Description,
             Image = createLostItem.Image,
             StatusId = createLostItem.StatusId,
-            OwnerId = (Guid)ownerId,
+            ReporterId = (Guid)ownerId,
             CreatedAt = DateTime.UtcNow
         };
 
