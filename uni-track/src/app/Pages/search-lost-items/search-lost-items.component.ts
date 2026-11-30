@@ -8,6 +8,7 @@ import {DatePipe} from '@angular/common';
 import {ApiValidationError} from '../../Models/error-model';
 import {ReadLostItem} from '../../Models/read-lost-item';
 import {LostItemServiceService} from '../../Services/lost-item-service.service';
+import {UserServiceService} from '../../Services/user-service.service';
 
 const PAGE_SIZE = 12;
 
@@ -20,11 +21,15 @@ const PAGE_SIZE = 12;
 })
 export class SearchLostItemsComponent implements OnInit {
   private readonly lostItemService = inject(LostItemServiceService);
+  private readonly userService = inject(UserServiceService);
 
   search = '';
+  readonly currentUser = this.userService.currentUser;
   readonly items = signal<ReadLostItem[]>([]);
   readonly errors = signal<ApiValidationError[]>([]);
   readonly loading = signal(false);
+  readonly claimingItemId = signal<string | null>(null);
+  readonly claimedItemIds = signal<ReadonlySet<string>>(new Set());
   readonly hasSearched = signal(false);
   readonly hasMore = signal(false);
   readonly unavailablePictures = signal<ReadonlySet<string>>(new Set());
@@ -60,6 +65,35 @@ export class SearchLostItemsComponent implements OnInit {
 
   hidePicture(id: string): void {
     this.unavailablePictures.update(current => new Set(current).add(id));
+  }
+
+  async claimItem(id: string): Promise<void> {
+    if (this.claimingItemId()) {
+      return;
+    }
+
+    this.claimingItemId.set(id);
+    this.errors.set([]);
+
+    try {
+      const result = await this.lostItemService.claim(id);
+      if (result) {
+        this.errors.set(result);
+        return;
+      }
+
+      this.claimedItemIds.update(current => new Set(current).add(id));
+    } catch (error) {
+      console.error('Could not claim lost item', error);
+      this.errors.set([{
+        field: '',
+        message: 'Could not claim this item. Please try again.',
+        errorCode: 0,
+        state: null
+      }]);
+    } finally {
+      this.claimingItemId.set(null);
+    }
   }
 
   private async loadItems(append: boolean): Promise<void> {

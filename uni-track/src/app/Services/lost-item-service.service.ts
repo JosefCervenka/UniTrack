@@ -68,6 +68,17 @@ export class LostItemServiceService {
     }
   }
 
+  async claim(id: string): Promise<ApiValidationError[] | void> {
+    const response = await fetch(`/api/lost-items/${encodeURIComponent(id)}/claim`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      return await this.extractErrors(response);
+    }
+  }
+
   async update(item: UpdateLostItem): Promise<ApiValidationError[] | void> {
     const response = await fetch('/api/lost-items', {
       method: 'PUT',

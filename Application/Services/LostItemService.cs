@@ -23,12 +23,14 @@ public class LostItemService
     private readonly SearchLostItemValidator _searchLostItemValidator;
     private readonly SearchLostItemPictureValidator _searchLostItemPictureValidator;
     private readonly DeleteLostItemValidator _deleteLostItemValidator;
+    private readonly ClaimLostItemValidator _claimLostItemValidator;
 
     public LostItemService(AppDbContext context, IValidator<CreateLostItem> createLostItemValidator,
         IHttpContextAccessor httpContextAccessor, IValidator<UpdateLostItem> updateLostItemValidator,
         EmbeddingService embeddingService, SearchLostItemValidator searchLostItemValidator,
         SearchLostItemPictureValidator searchLostItemPictureValidator,
-        DeleteLostItemValidator deleteLostItemValidator)
+        DeleteLostItemValidator deleteLostItemValidator,
+        ClaimLostItemValidator claimLostItemValidator)
     {
         _context = context;
         _createLostItemValidator = createLostItemValidator;
@@ -38,6 +40,7 @@ public class LostItemService
         _searchLostItemValidator = searchLostItemValidator;
         _searchLostItemPictureValidator = searchLostItemPictureValidator;
         _deleteLostItemValidator = deleteLostItemValidator;
+        _claimLostItemValidator = claimLostItemValidator;
     }
 
     private async Task<Vector> Embedding(LostItem lostItem)
@@ -109,6 +112,29 @@ public class LostItemService
         _context.LostItem.Remove(lostItem);
 
         await _context.SaveChangesAsync();
+    }
+
+    public async Task ClaimAsync(Guid id)
+    {
+        var searchLostItem = new SearchLostItem { Id = id };
+        await _claimLostItemValidator.ValidateAndThrowAsync(searchLostItem);
+
+        var email = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value
+                    ?? throw new UnauthorizedAccessException("User is not authorized.");
+        var claimerId = await _context.User
+            .Where(user => user.Email == email)
+            .Select(user => user.Id)
+            .SingleAsync();
+
+        var updatedCount = await _context.LostItem
+            .Where(item => item.Id == id && item.ClaimerId == null && item.ReporterId != claimerId)
+            .ExecuteUpdateAsync(update => update.SetProperty(item => item.ClaimerId, claimerId));
+
+        if (updatedCount == 0)
+        {
+            await _claimLostItemValidator.ValidateAndThrowAsync(searchLostItem);
+            throw new InvalidOperationException("The item could not be claimed.");
+        }
     }
 
 
@@ -210,6 +236,7 @@ public class LostItemService
         {
             item.Image = updateLostItem.Image;
         }
+
         item.Embedding = await Embedding(item);
 
         await _context.SaveChangesAsync();

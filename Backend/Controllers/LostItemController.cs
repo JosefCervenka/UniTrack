@@ -17,6 +17,22 @@ public class LostItemController : ControllerBase
         _lostItemService = lostItemService;
     }
 
+    [Authorize]
+    [HttpPost("/api/lost-items/{id:guid}/claim")]
+    public async Task<IActionResult> ClaimAsync([FromRoute] Guid id)
+    {
+        try
+        {
+            await _lostItemService.ClaimAsync(id);
+            return NoContent();
+        }
+        catch (ValidationException e)
+        {
+            return ErrorAdapter.ToActionResult(e);
+        }
+    }
+
+
     [HttpGet("/api/lost-items/{id:guid}/picture")]
     public async Task<IActionResult> GetPictureAsync([FromRoute] Guid id)
     {

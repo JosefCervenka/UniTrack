@@ -83,7 +83,7 @@
           <p class="error-msg form-message" role="alert">{{ message }}</p>
         }
 
-        <button mat-flat-button type="submit" [disabled]="submitting()">
+        <button mat-flat-button class="primary-action" type="submit" [disabled]="submitting()">
           {{ submitting() ? 'Saving…' : 'Save changes' }}
         </button>
         <a mat-button routerLink="/my-lost-items">Cancel</a>

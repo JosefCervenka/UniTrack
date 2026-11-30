@@ -58,6 +58,23 @@
             <p>{{ item.description }}</p>
             <p class="owner">Reported by {{ item.givenName }} {{ item.surname }}</p>
             <p class="created-at">Created {{ item.createdAt | date:'medium' }}</p>
+            @if (currentUser()) {
+              <button
+                mat-flat-button
+                class="primary-action"
+                type="button"
+                (click)="claimItem(item.id)"
+                [disabled]="claimingItemId() !== null || claimedItemIds().has(item.id)"
+              >
+                @if (claimingItemId() === item.id) {
+                  Claiming…
+                } @else if (claimedItemIds().has(item.id)) {
+                  Claimed
+                } @else {
+                  Claim item
+                }
+              </button>
+            }
           </mat-card-content>
         </mat-card>
       }

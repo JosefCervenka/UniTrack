@@ -85,6 +85,14 @@
   margin-top: 0.5rem;
 }
 
+.primary-action {
+  --mdc-filled-button-container-color: #2563eb;
+  --mdc-filled-button-label-text-color: #ffffff;
+  --mdc-outlined-button-label-text-color: #1d4ed8;
+  --mdc-outlined-button-outline-color: #2563eb;
+  color: #1d4ed8;
+}
+
 .delete-confirmation {
   flex: 1 1 100%;
   padding: 1rem;
@@ -113,9 +121,9 @@
 }
 
 .edit-button {
-  --mdc-outlined-button-label-text-color: #334e9a;
-  --mdc-outlined-button-outline-color: #667bb8;
-  color: #334e9a;
+  --mdc-outlined-button-label-text-color: #1d4ed8;
+  --mdc-outlined-button-outline-color: #2563eb;
+  color: #1d4ed8;
 }
 
 .delete-actions button {

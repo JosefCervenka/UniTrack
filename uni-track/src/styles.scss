@@ -1,5 +1,13 @@
 @import '@angular/material/prebuilt-themes/indigo-pink.css';
 
+.primary-action {
+  --mdc-filled-button-container-color: #2563eb;
+  --mdc-filled-button-label-text-color: #ffffff;
+  --mdc-outlined-button-label-text-color: #1d4ed8;
+  --mdc-outlined-button-outline-color: #2563eb;
+  color: #1d4ed8;
+}
+
 *{
   margin: 0;
   padding: 0;
@@ -7,5 +15,4 @@
   text-decoration: none;
   font-family: Arial, sans-serif;
 }
-
 
