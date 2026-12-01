@@ -32,6 +32,25 @@ public class LostItemController : ControllerBase
         }
     }
 
+    [Authorize]
+    [HttpPost("/api/lost-items/{id:guid}/return")]
+    public async Task<IActionResult> ReturnAsync([FromRoute] Guid id)
+    {
+        try
+        {
+            await _lostItemService.ReturnAsync(id);
+            return NoContent();
+        }
+        catch (ValidationException e)
+        {
+            return ErrorAdapter.ToActionResult(e);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized("User is not authorized.");
+        }
+    }
+
 
     [HttpGet("/api/lost-items/{id:guid}/picture")]
     public async Task<IActionResult> GetPictureAsync([FromRoute] Guid id)

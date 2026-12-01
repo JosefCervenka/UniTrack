@@ -27,6 +27,7 @@ export class MyLostItemsComponent implements OnInit {
   readonly unavailablePictures = signal<ReadonlySet<string>>(new Set());
   readonly pendingDeleteId = signal<string | null>(null);
   readonly deletingItemId = signal<string | null>(null);
+  readonly returningItemId = signal<string | null>(null);
   private offset = 0;
 
   ngOnInit(): void {
@@ -86,6 +87,36 @@ export class MyLostItemsComponent implements OnInit {
       this.pendingDeleteId.set(null);
     } finally {
       this.deletingItemId.set(null);
+    }
+  }
+
+  async returnItem(id: string): Promise<void> {
+    if (this.returningItemId()) {
+      return;
+    }
+
+    this.returningItemId.set(id);
+    this.errors.set([]);
+
+    try {
+      const result = await this.lostItemService.returnItem(id);
+      if (result) {
+        this.errors.set(result);
+        return;
+      }
+
+      this.items.update(items => items.filter(item => item.id !== id));
+      this.offset = Math.max(0, this.offset - 1);
+    } catch (error) {
+      console.error('Could not mark lost item as returned', error);
+      this.errors.set([{
+        field: '',
+        message: 'Could not mark this item as returned. Please try again.',
+        errorCode: 0,
+        state: null
+      }]);
+    } finally {
+      this.returningItemId.set(null);
     }
   }
 

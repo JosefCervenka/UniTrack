@@ -66,7 +66,11 @@ public class LostItemService
             OwnerId = lostItem.ReporterId,
             StatusId = lostItem.StatusId,
             Status = lostItem.Status.DisplayName,
-            CreatedAt = lostItem.CreatedAt
+            CreatedAt = lostItem.CreatedAt,
+            ClaimerGivenName = lostItem.Claimer?.GivenName,
+            ClaimerSurname = lostItem.Claimer?.Surname,
+            ClaimerEmail = lostItem.Claimer?.Email,
+            ClaimerPhoneNumber = lostItem.Claimer?.PhoneNumber
         };
     }
 
@@ -137,6 +141,89 @@ public class LostItemService
         }
     }
 
+    public async Task ReturnAsync(Guid id)
+    {
+        var email = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new UnauthorizedAccessException("User is not authorized.");
+        }
+
+        var reporterId = await _context.User
+            .Where(user => user.Email == email)
+            .Select(user => (Guid?)user.Id)
+            .SingleOrDefaultAsync();
+
+        if (reporterId is null)
+        {
+            throw new UnauthorizedAccessException("User is not authorized.");
+        }
+
+        var item = await _context.LostItem
+            .FirstOrDefaultAsync(lostItem => lostItem.Id == id);
+
+        ValidateCanReturn(item, reporterId.Value);
+
+        var updatedCount = await _context.LostItem
+            .Where(lostItem =>
+                lostItem.Id == id &&
+                lostItem.ReporterId == reporterId.Value &&
+                lostItem.ClaimerId != null &&
+                (lostItem.StatusId == (int)StatusEnum.Lost || lostItem.StatusId == (int)StatusEnum.Found))
+            .ExecuteUpdateAsync(update => update.SetProperty(
+                lostItem => lostItem.StatusId,
+                (int)StatusEnum.Returned));
+
+        if (updatedCount == 0)
+        {
+            var currentItem = await _context.LostItem
+                .FirstOrDefaultAsync(lostItem => lostItem.Id == id);
+            ValidateCanReturn(currentItem, reporterId.Value);
+            throw CreateReturnValidationException(
+                "The item could not be marked as returned.",
+                409,
+                "Conflict");
+        }
+    }
+
+    private static void ValidateCanReturn(LostItem? item, Guid reporterId)
+    {
+        if (item is null)
+        {
+            throw CreateReturnValidationException("Item with the given id does not exist.", 404, "NotFound");
+        }
+
+        if (item.ReporterId != reporterId)
+        {
+            throw CreateReturnValidationException("You are not allowed to return this item.", 403, "Forbidden");
+        }
+
+        if (item.ClaimerId is null)
+        {
+            throw CreateReturnValidationException("The item has not been claimed yet.", 409, "NotClaimed");
+        }
+
+        if (item.StatusId != (int)StatusEnum.Lost && item.StatusId != (int)StatusEnum.Found)
+        {
+            throw CreateReturnValidationException(
+                "Only lost or found items can be marked as returned.",
+                409,
+                "InvalidStatus");
+        }
+    }
+
+    private static ValidationException CreateReturnValidationException(string message, int statusCode, string reason)
+    {
+        return new ValidationException(
+        [
+            new FluentValidation.Results.ValidationFailure(nameof(SearchLostItem.Id), message)
+            {
+                ErrorCode = statusCode.ToString(),
+                CustomState = new { HttpStatus = statusCode, Field = nameof(SearchLostItem.Id), Reason = reason }
+            }
+        ]);
+    }
+
 
     public async Task<ReadLostItem[]> GetAllAsync(
         string? search,
@@ -147,7 +234,7 @@ public class LostItemService
         IQueryable<LostItem> query = _context.LostItem
             .Include(x => x.Reporter)
             .Include(x => x.Status)
-            .Where(x => x.StatusId == statusId);
+            .Where(x => x.StatusId == statusId && x.ClaimerId == null);
 
         var currentUserEmail = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Email)?.Value;
         if (!string.IsNullOrWhiteSpace(currentUserEmail))
@@ -183,8 +270,10 @@ public class LostItemService
 
         var lostItems = await _context.LostItem
             .Include(x => x.Reporter)
+            .Include(x => x.Claimer)
             .Include(x => x.Status)
-            .Where(x => x.Reporter.Email == email)
+            .Where(x => x.Reporter.Email == email &&
+                        (x.StatusId == (int)StatusEnum.Lost || x.StatusId == (int)StatusEnum.Found))
             .OrderByDescending(x => x.CreatedAt)
             .Skip(skip)
             .Take(take)
@@ -203,6 +292,7 @@ public class LostItemService
 
         var lostItem = await _context.LostItem
             .Include(x => x.Reporter)
+            .Include(x => x.Claimer)
             .Include(x => x.Status)
             .FirstOrDefaultAsync(x => x.Id == id && x.Reporter.Email == email);
 
@@ -275,4 +365,5 @@ public class LostItemService
 
         await _context.SaveChangesAsync();
     }
+    
 }

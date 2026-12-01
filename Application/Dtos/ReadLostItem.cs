@@ -21,4 +21,12 @@ public class ReadLostItem
     public required DateTime CreatedAt { get; set; }
 
     public required Guid OwnerId { get; set; }
+
+    public string? ClaimerGivenName { get; set; }
+
+    public string? ClaimerSurname { get; set; }
+
+    public string? ClaimerEmail { get; set; }
+
+    public string? ClaimerPhoneNumber { get; set; }
 }

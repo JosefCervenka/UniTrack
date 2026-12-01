@@ -9,4 +9,8 @@ export interface ReadLostItem {
   statusId: number;
   status: string;
   createdAt: string;
+  claimerGivenName?: string | null;
+  claimerSurname?: string | null;
+  claimerEmail?: string | null;
+  claimerPhoneNumber?: string | null;
 }

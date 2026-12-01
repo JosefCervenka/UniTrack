@@ -44,6 +44,26 @@
             <p>{{ item.description }}</p>
             <p class="item-status">Status: {{ item.status }}</p>
             <p class="created-at">Reported {{ item.createdAt | date:'medium' }}</p>
+            @if (item.claimerGivenName) {
+              <section class="claimer-info" aria-label="Claimed by">
+                <p><strong>Claimed by:</strong> {{ item.claimerGivenName }} {{ item.claimerSurname }}</p>
+                @if (item.claimerEmail) {
+                  <p><strong>Email:</strong>&nbsp;<a [href]="'mailto:' + item.claimerEmail">{{ item.claimerEmail }}</a></p>
+                }
+                @if (item.claimerPhoneNumber) {
+                  <p><strong>Phone:</strong>&nbsp;<a [href]="'tel:' + item.claimerPhoneNumber">{{ item.claimerPhoneNumber }}</a></p>
+                }
+                <button
+                  mat-flat-button
+                  class="primary-action return-button"
+                  type="button"
+                  (click)="returnItem(item.id)"
+                  [disabled]="returningItemId() !== null"
+                >
+                  {{ returningItemId() === item.id ? 'Returning…' : 'Mark as returned' }}
+                </button>
+              </section>
+            }
             <div class="item-actions">
               <a mat-stroked-button class="primary-action edit-button" [routerLink]="['/edit-lost-item', item.id]">Edit</a>
               @if (pendingDeleteId() === item.id) {
@@ -71,7 +91,7 @@
                 </section>
               } @else {
                 <button
-                  mat-stroked-button
+                  mat-flat-button
                   class="delete-button"
                   type="button"
                   (click)="confirmDelete(item.id)"
