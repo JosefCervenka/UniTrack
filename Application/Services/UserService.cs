@@ -71,6 +71,11 @@ public class UserService
         })!.FirstOrDefault(x => x.Email == email);
     }
 
+    public void RevokeSession(string? token)
+    {
+        _jwtService.RevokeToken(token);
+    }
+
     public async Task<string> CreateUser(CreateUser createUser)
     {
         await _userCreateValidator.ValidateAndThrowAsync(createUser);

@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
@@ -11,6 +12,7 @@ public class JwtService
     private readonly string _issuer;
     private readonly string _audience;
     private readonly SymmetricSecurityKey _key;
+    private readonly ConcurrentDictionary<string, DateTime> _revokedTokens = new();
 
     public JwtService(IConfiguration configuration)
     {
@@ -29,7 +31,8 @@ public class JwtService
         var claims = new[]
         {
             new Claim(ClaimTypes.Email, email),
-            new Claim(ClaimTypes.Role, role)
+            new Claim(ClaimTypes.Role, role),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
 
         var jwt = new JwtSecurityToken(
@@ -68,11 +71,42 @@ public class JwtService
             if (!result.IsValid || result.ClaimsIdentity is null)
                 return null;
 
+            var tokenId = handler.ReadJwtToken(token).Id;
+            if (string.IsNullOrWhiteSpace(tokenId))
+                return null;
+
+            if (_revokedTokens.TryGetValue(tokenId, out var expiresAt))
+            {
+                if (expiresAt > DateTime.UtcNow)
+                    return null;
+
+                _revokedTokens.TryRemove(tokenId, out _);
+            }
+
             return new ClaimsPrincipal(result.ClaimsIdentity);
         }
         catch (Exception)
         {
             return null;
         }
+    }
+
+    public void RevokeToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return;
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
+        if (string.IsNullOrWhiteSpace(jwt.Id))
+            return;
+
+        var now = DateTime.UtcNow;
+        foreach (var revokedToken in _revokedTokens)
+        {
+            if (revokedToken.Value <= now)
+                _revokedTokens.TryRemove(revokedToken.Key, out _);
+        }
+
+        _revokedTokens[jwt.Id] = jwt.ValidTo;
     }
 }

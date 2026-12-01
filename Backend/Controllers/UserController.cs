@@ -41,6 +41,7 @@ public class UserController : ControllerBase
     {
         try
         {
+            _userService.RevokeSession(Request.Cookies["jwt"]);
             HttpContext.Response.Cookies.Delete("jwt");
             return Ok();
         }
